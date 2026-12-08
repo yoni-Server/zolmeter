@@ -8,6 +8,12 @@ const STORES = {
   ebay:       { name: 'eBay',       he: 'איביי',     color: 'var(--s-ebay)',       url: (q) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(q)}` },
   temu:       { name: 'Temu',       he: 'טמו',       color: 'var(--s-temu)',       url: (q) => `https://www.temu.com/search_result.html?search_key=${encodeURIComponent(q)}` },
 };
+const REASON_HE = {
+  blocked: 'נחסם',
+  unrelated: 'תוצאות לא רלוונטיות',
+  'no-hits': 'אין מוצר כזה',
+  error: 'שגיאה',
+};
 const SYM = { USD: '$', EUR: '€', GBP: '£', ILS: '₪', CAD: 'C$', AUD: 'A$' };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -117,7 +123,7 @@ function renderAll() {
   $('#sources').hidden = false;
   $('#sources').innerHTML = d.sources.map((s) => s.ok
     ? `<div class="src ok">${dot(s.storeKey)}<span class="name">${esc(s.store)}</span><span class="st">✓ ${s.count}</span></div>`
-    : `<div class="src bad">${dot(s.storeKey)}<span class="name">${esc(s.store)}</span><span class="st"><a href="${esc(s.searchUrl || STORES[s.storeKey].url(d.english))}" target="_blank" rel="noopener">${s.blocked ? 'נחסם' : 'אין'} · פתח ↗</a></span></div>`).join('');
+    : `<div class="src bad">${dot(s.storeKey)}<span class="name">${esc(s.store)}</span><span class="st"><a href="${esc(s.searchUrl || STORES[s.storeKey].url(d.english))}" target="_blank" rel="noopener">${REASON_HE[s.reason] || 'אין'} · פתח ↗</a></span></div>`).join('');
 
   const counts = {};
   d.items.forEach((i) => (counts[i.storeKey] = (counts[i.storeKey] || 0) + 1));
