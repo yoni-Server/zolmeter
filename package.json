@@ -1,0 +1,14 @@
+{
+  "name": "zolmeter",
+  "version": "1.0.0",
+  "description": "זולמטר – השוואת מחירים ב-AliExpress, Amazon, Thomann, eBay ו-Temu (PWA בעברית)",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run.js",
+    "check": "node check.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {}
+}

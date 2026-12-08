@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: zolmeter
+    runtime: node
+    plan: free
+    buildCommand: echo "no dependencies to install"
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NO_OPEN
+        value: "1"
+      # אופציונלי: מפתח SerpAPI (100 חיפושים חינם בחודש) לתוצאות Google Shopping אמינות יותר
+      - key: SERPAPI_KEY
+        sync: false

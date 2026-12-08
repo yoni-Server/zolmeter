@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקת חנויות – זולמטר</title>
+<link rel="stylesheet" href="/styles.css">
+<style>
+  body { padding: 16px; }
+  .wrap { max-width: 700px; margin: 0 auto; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; font-size: 14px; }
+  th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+  .y { color: var(--ok); font-weight: 800; } .n { color: var(--danger); font-weight: 800; }
+  form { display: flex; gap: 8px; margin: 12px 0; }
+  input { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); min-width: 0; }
+  button { padding: 10px 16px; border-radius: 10px; border: 0; background: var(--primary); color: var(--primary-ink); font-weight: 700; }
+  small { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>בדיקת חנויות</h1>
+  <p><small>מריץ חיפוש אמיתי בכל 5 החנויות ומראה איזו מהן החזירה מחירים, ובאיזו שיטה (ישירה / מנוע חיפוש).</small></p>
+  <form id="f"><input id="q" value="Sony WH-1000XM5"><button>הרץ בדיקה</button></form>
+  <div id="out"></div>
+  <p><a href="/">← חזרה לאפליקציה</a></p>
+</div>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function run(q) {
+  const out = document.getElementById('out');
+  out.innerHTML = '<p>בודק… (עד ~20 שניות)</p>';
+  try {
+    const r = await (await fetch('/api/selftest?q=' + encodeURIComponent(q))).json();
+    const okCount = r.stores.filter((s) => s.withPrice > 0).length;
+    out.innerHTML = `<p><b>${okCount}/5</b> חנויות החזירו מחירים · חיפוש: <b dir="ltr">${esc(r.english)}</b> · $1=₪${r.rates.USD.toFixed(2)} ${r.rates.live ? '(שער חי)' : '(שער משוער)'}</p>
+      <table><tr><th>חנות</th><th>מחירים</th><th>הכי זול</th></tr>${r.stores.map((s) => `<tr>
+        <td><b>${esc(s.store)}</b><br><small>${s.via.join(' + ') || '—'} · ${s.ms}ms</small></td>
+        <td class="${s.withPrice ? 'y' : 'n'}">${s.withPrice ? '✓ ' + s.withPrice : '✗'}${s.results > s.withPrice ? `<br><small>+${s.results - s.withPrice} ללא מחיר</small>` : ''}</td>
+        <td>${s.cheapest ? `<a href="${esc(s.cheapest.url)}" target="_blank" rel="noopener">${esc(s.cheapest.title).slice(0, 70)}</a><br><b>₪${Math.round(s.cheapest.ils)}</b> <small dir="ltr">(${esc(s.cheapest.price)})</small>` : `<small>${esc(s.error || '')}</small>`}</td>
+      </tr>`).join('')}</table>`;
+  } catch (e) { out.innerHTML = '<p class="n">הבדיקה נכשלה: ' + esc(e.message) + '</p>'; }
+}
+document.getElementById('f').onsubmit = (e) => { e.preventDefault(); run(document.getElementById('q').value); };
+</script>
+</body>
+</html>

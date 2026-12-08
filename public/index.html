@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>זולמטר – השוואת מחירים</title>
+  <meta name="description" content="השוואת מחירים מהירה ב-AliExpress, Amazon, Thomann, eBay ו-Temu">
+  <meta name="theme-color" content="#14161b">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="זולמטר">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="/icons/icon-192.png" alt="" width="30" height="30">
+      <span>זולמטר</span>
+    </div>
+    <button id="installBtn" class="ghost-btn" hidden>התקנה</button>
+  </header>
+
+  <div id="offlineBar" class="offline-bar" hidden>אין חיבור לאינטרנט · מוצגים נתונים שמורים</div>
+
+  <main>
+    <!-- ===== חיפוש ===== -->
+    <section id="view-search" class="view">
+      <form id="searchForm" class="hero" autocomplete="off">
+        <h1>מוצאים את המחיר הכי זול<br><em>בחמש חנויות בבת אחת</em></h1>
+        <div class="search-box">
+          <input id="q" type="search" inputmode="search" enterkeyhint="search"
+                 placeholder="למשל: אוזניות Sony WH-1000XM5 או כבל XLR" aria-label="שם המוצר" required>
+          <button type="submit" id="goBtn" aria-label="חיפוש">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            <span>חיפוש</span>
+          </button>
+        </div>
+        <div class="store-picks" id="storePicks" role="group" aria-label="חנויות לחיפוש"></div>
+      </form>
+
+      <div id="meta" class="meta" hidden></div>
+      <div id="sources" class="sources" hidden></div>
+
+      <div id="toolbar" class="toolbar" hidden>
+        <div class="chips" id="storeFilter" role="group" aria-label="סינון לפי חנות"></div>
+        <div class="filter-row">
+          <label class="price-in"><span>מ-₪</span><input id="minP" type="number" inputmode="decimal" min="0" placeholder="0"></label>
+          <label class="price-in"><span>עד ₪</span><input id="maxP" type="number" inputmode="decimal" min="0" placeholder="ללא"></label>
+          <select id="sortSel" aria-label="מיון">
+            <option value="asc">זול ← יקר</option>
+            <option value="desc">יקר ← זול</option>
+            <option value="store">לפי חנות</option>
+          </select>
+        </div>
+        <label class="check"><input type="checkbox" id="hideNoPrice" checked> הסתר תוצאות ללא מחיר</label>
+      </div>
+
+      <div id="results" class="results" aria-live="polite"></div>
+
+      <div id="fallback" class="fallback" hidden>
+        <h2>חיפוש ישיר בחנות</h2>
+        <p>אם חנות חסמה את החיפוש האוטומטי – פתחו את החיפוש המדויק אצלה:</p>
+        <div id="fallbackBtns" class="fallback-btns"></div>
+      </div>
+    </section>
+
+    <!-- ===== מועדפים והיסטוריה ===== -->
+    <section id="view-saved" class="view" hidden>
+      <div class="saved-head">
+        <h2>מוצרים ששמרתי</h2>
+        <span class="pill" id="favCount">0</span>
+      </div>
+      <div id="favList" class="results"></div>
+
+      <div class="saved-head">
+        <h2>חיפושים אחרונים</h2>
+        <button id="clearHist" class="link-btn" type="button">ניקוי</button>
+      </div>
+      <ul id="histList" class="hist"></ul>
+      <p class="hint">הכול נשמר במכשיר שלך בלבד וזמין גם בלי אינטרנט.</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" role="tablist">
+    <button class="tab active" data-view="search" role="tab" aria-selected="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      חיפוש
+    </button>
+    <button class="tab" data-view="saved" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      מועדפים והיסטוריה
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <template id="cardTpl">
+    <article class="card">
+      <div class="thumb"><img alt="" loading="lazy" referrerpolicy="no-referrer"></div>
+      <div class="body">
+        <div class="row1"><span class="store-tag"></span><span class="best-tag" hidden>הכי זול</span></div>
+        <h3 class="title"></h3>
+        <div class="prices">
+          <span class="ils"></span>
+          <span class="orig"></span>
+        </div>
+        <div class="actions">
+          <a class="go-btn" target="_blank" rel="noopener noreferrer">מעבר לחנות</a>
+          <button class="fav-btn" type="button" aria-label="שמירה למועדפים">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
