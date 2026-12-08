@@ -87,6 +87,13 @@ const F = {
     assert.deepStrictEqual([black.price, black.currency, silver.price], [329, 'EUR', 1049]);
     assert.ok(/WH-1000XM5/.test(black.title));
   });
+  await t('Thomann bootstrap JSON (articles with nested price)', () => {
+    const page = `<script>tho.bootstrapModule('search.index', [{"headline":"Shure SM58","articles":[{"manufacturer":{"name":"Shure"},"model":"SM58-LCE","relativeLink":"shure_sm58_lce.htm","price":{"primary":{"price":"99.00","currency":{"isoCode":"EUR"}},"rawPrice":99}},{"manufacturer":"Shure","model":"SM58 Wireless","relativeLink":"shure_sm58_wireless.htm?ref=x","price":{"primary":{"rawPrice":249.5}}}]}]);</script>`;
+    const r = S.parseThomann(page);
+    assert.strictEqual(r.length, 2, JSON.stringify(r));
+    assert.deepStrictEqual([r[0].title, r[0].url, r[0].price, r[0].currency], ['Shure SM58-LCE', 'https://www.thomann.de/intl/shure_sm58_lce.htm', 99, 'EUR']);
+    assert.deepStrictEqual([r[1].title, r[1].price], ['Shure SM58 Wireless', 249.5]);
+  });
   await t('AliExpress embedded JSON', () => {
     const r = S.parseAliExpress(F.ali);
     assert.strictEqual(r.length, 2);
