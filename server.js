@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { exec } = require('child_process');
-const { STORES, searchStore, searchGoogleShopping } = require('./lib/sources');
+const { STORES, searchStore, searchGoogleShopping, diag } = require('./lib/sources');
 const { toEnglish, getRates, toILS } = require('./lib/services');
 
 if (typeof fetch !== 'function') {
@@ -87,6 +87,8 @@ function summarize(data) {
     query: data.query,
     english: data.english,
     rates: data.rates,
+    serpapi: !!process.env.SERPAPI_KEY,
+    diag,
     stores: data.sources.map((s) => {
       const priced = data.items.filter((i) => i.storeKey === s.storeKey && i.priceILS != null);
       const best = priced[0];
