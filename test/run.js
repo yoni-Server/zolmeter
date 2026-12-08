@@ -94,6 +94,20 @@ const F = {
     assert.deepStrictEqual([r[0].title, r[0].url, r[0].price, r[0].currency], ['Shure SM58-LCE', 'https://www.thomann.de/intl/shure_sm58_lce.htm', 99, 'EUR']);
     assert.deepStrictEqual([r[1].title, r[1].price], ['Shure SM58 Wireless', 249.5]);
   });
+  console.log('\nShipping rules');
+  const SH = require('../lib/shipping');
+  await t('"does not ship to Israel" -> not shipped', () => assert.ok(SH.NOT_SHIP.test('Sorry, this seller does not ship to Israel.')));
+  await t('"ships to Israel" -> shipped', () => assert.ok(SH.SHIP_IL.test('Free delivery: we ship worldwide including Israel')));
+  await t('free shipping text', () => assert.ok(SH.FREE_SHIP.test('Free shipping to Israel')));
+  await t('shipping cost with USD sign', () => {
+    const m = SH.SHIP_COST.exec('Shipping: US $12.50 to Israel');
+    assert.ok(m && /12\.50/.test(m[1]));
+  });
+  await t('shipping cost in shekels', () => {
+    const m = SH.SHIP_COST.exec('משלוח 35 ₪ לכל הארץ');
+    assert.ok(m && /35/.test(m[1]));
+  });
+
   await t('AliExpress embedded JSON', () => {
     const r = S.parseAliExpress(F.ali);
     assert.strictEqual(r.length, 2);

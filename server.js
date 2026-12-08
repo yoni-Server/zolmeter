@@ -8,6 +8,7 @@ const os = require('os');
 const { exec } = require('child_process');
 const { STORES, searchStore, searchGoogleShopping, diag } = require('./lib/sources');
 const { toEnglish, getRates, toILS } = require('./lib/services');
+const { checkMany } = require('./lib/shipping');
 
 if (typeof fetch !== 'function') {
   console.error('\n  ✖ נדרשת גרסת Node.js 18 ומעלה. הורד מ: https://nodejs.org\n');
@@ -62,12 +63,18 @@ async function doSearch(rawQ, storeKeys) {
   const items = results
     .flatMap((r) => r.items || [])
     .map((it) => ({ ...it, priceILS: toILS(it.price, it.currency, rates.rates) }));
-  items.sort((a, b) => {
-    if (a.priceILS == null && b.priceILS == null) return 0;
-    if (a.priceILS == null) return 1;
-    if (b.priceILS == null) return -1;
-    return a.priceILS - b.priceILS;
-  });
+  // Shipping to Israel: check the product pages of the cheapest items (limit keeps the search fast).
+  const SHIP_CHECK = 8;
+  const toCheck = items.filter((i) => i.priceILS != null).slice(0, SHIP_CHECK);
+  await checkMany(toCheck, rates.rates, 4).catch(() => {});
+  for (const it of items) {
+    it.shipsIL = it.shipsIL ?? null;
+    it.shippingILS = it.shippingILS ?? null;
+    it.shippingText = it.shippingText || '';
+    it.totalILS = it.priceILS != null && it.shippingILS != null ? Math.round((it.priceILS + it.shippingILS) * 100) / 100 : it.priceILS;
+  }
+  const sortKey = (it) => (it.totalILS != null ? it.totalILS : Infinity);
+  items.sort((a, b) => sortKey(a) - sortKey(b));
 
   const data = {
     query: q,
@@ -99,7 +106,7 @@ function summarize(data) {
         withPrice: priced.length,
         via: s.methods,
         reason: s.reason,
-        cheapest: best ? { title: best.title, price: `${best.price} ${best.currency}`, ils: best.priceILS, url: best.url } : null,
+        cheapest: best ? { title: best.title, price: `${best.price} ${best.currency}`, ils: best.priceILS, shipsIL: best.shipsIL, shippingILS: best.shippingILS, shippingText: best.shippingText, totalILS: best.totalILS, url: best.url } : null,
         error: s.error,
         ms: s.ms,
       };
@@ -187,10 +194,18 @@ function listen(port, triesLeft = 10) {
     getRates().catch(() => {});
     openBrowser(local);
     if (process.env.STARTUP_SELFTEST) {
-      const q = process.env.STARTUP_SELFTEST === '1' ? 'Sony WH-1000XM5' : process.env.STARTUP_SELFTEST;
-      doSearch(q, Object.keys(STORES))
-        .then((d) => console.log('[selftest] ' + JSON.stringify(summarize(d))))
-        .catch((e) => console.log('[selftest] failed: ' + e.message));
+      // ערכים מופרדים ב-| מורצים one-by-one, למשל: "Sony WH-1000XM5|Shure SM58"
+      const qs = process.env.STARTUP_SELFTEST === '1' ? ['Sony WH-1000XM5'] : process.env.STARTUP_SELFTEST.split('|').map((x) => x.trim()).filter(Boolean);
+      (async () => {
+        for (const q of qs) {
+          try {
+            cache.clear();
+            console.log('[selftest] ' + JSON.stringify(summarize(await doSearch(q, Object.keys(STORES)))));
+          } catch (e) {
+            console.log('[selftest] failed for ' + q + ': ' + e.message);
+          }
+        }
+      })();
     }
   });
 }

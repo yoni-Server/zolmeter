@@ -35,7 +35,7 @@ let picked = store.get('zm_picked', Object.keys(STORES));
 
 // ---------- state ----------
 let current = null;          // last search response
-const filt = { stores: new Set(), min: null, max: null, sort: 'asc', hideNoPrice: true };
+const filt = { stores: new Set(), min: null, max: null, sort: 'asc', hideNoPrice: true, onlyIL: false };
 
 // ---------- helpers ----------
 const fmtILS = (v) => v == null ? '' : '₪' + Math.round(v).toLocaleString('he-IL');
@@ -140,11 +140,13 @@ function filtered() {
   let items = current ? current.items.slice() : [];
   if (filt.stores.size) items = items.filter((i) => filt.stores.has(i.storeKey));
   if (filt.hideNoPrice) items = items.filter((i) => i.priceILS != null);
+  if (filt.onlyIL) items = items.filter((i) => i.shipsIL === true);
   if (filt.min != null) items = items.filter((i) => i.priceILS != null && i.priceILS >= filt.min);
   if (filt.max != null) items = items.filter((i) => i.priceILS != null && i.priceILS <= filt.max);
   const nullLast = (a, b, f) => (a.priceILS == null) - (b.priceILS == null) || f();
-  if (filt.sort === 'asc') items.sort((a, b) => nullLast(a, b, () => a.priceILS - b.priceILS));
-  if (filt.sort === 'desc') items.sort((a, b) => nullLast(a, b, () => b.priceILS - a.priceILS));
+  const tot = (i) => (i.totalILS != null ? i.totalILS : i.priceILS);
+  if (filt.sort === 'asc') items.sort((a, b) => nullLast(a, b, () => tot(a) - tot(b)));
+  if (filt.sort === 'desc') items.sort((a, b) => nullLast(a, b, () => tot(b) - tot(a)));
   if (filt.sort === 'store') items.sort((a, b) => a.store.localeCompare(b.store) || nullLast(a, b, () => a.priceILS - b.priceILS));
   return items;
 }
@@ -160,7 +162,7 @@ function renderResults() {
   // "הכי זול" – the cheapest priced item among what's shown
   let bestUrl = null;
   const priced = items.filter((i) => i.priceILS != null);
-  if (priced.length) bestUrl = priced.reduce((a, b) => (b.priceILS < a.priceILS ? b : a)).url;
+  if (priced.length) bestUrl = priced.reduce((a, b) => ((b.totalILS ?? b.priceILS) < (a.totalILS ?? a.priceILS) ? b : a)).url;
   if (bestUrl && filt.sort === 'asc') { // make sure best is first
     const bi = items.findIndex((i) => i.url === bestUrl);
     if (bi > 0) items.unshift(items.splice(bi, 1)[0]);
@@ -184,6 +186,16 @@ function card(it, best) {
   } else {
     $('.ils', node).outerHTML = '<span class="noprice">מחיר בחנות</span>';
   }
+  // שורת משלוח: האם נשלח לישראל, ועלות המשלוח
+  const shipEl = $('.ship', node);
+  const shipCls = it.shipsIL === true ? 'ok' : it.shipsIL === false ? 'bad' : '';
+  let shipTxt = it.shippingText || 'משלוח לישראל: לא נבדק';
+  if (it.shippingILS != null && it.shippingILS > 0) shipTxt = `משלוח ≈ ${fmtILS(it.shippingILS)} · סה״כ ${fmtILS(it.totalILS)}`;
+  else if (it.shippingILS === 0) shipTxt = 'משלוח חינם לישראל' + (it.priceILS != null ? ` · סה״כ ${fmtILS(it.totalILS)}` : '');
+  if (it.shipsIL === true && it.shippingILS == null) shipTxt = '✓ נשלח לישראל · עלות משלוח לא ידועה';
+  if (it.shipsIL === false) shipTxt = '✕ לא נשלח לישראל';
+  shipEl.textContent = shipTxt;
+  shipEl.className = 'ship ' + shipCls;
   const a = $('.go-btn', node);
   a.href = it.url;
   const fb = $('.fav-btn', node);
@@ -219,6 +231,7 @@ $('#minP').addEventListener('input', (e) => { filt.min = numOrNull(e.target.valu
 $('#maxP').addEventListener('input', (e) => { filt.max = numOrNull(e.target.value); renderResults(); });
 $('#sortSel').addEventListener('change', (e) => { filt.sort = e.target.value; renderResults(); });
 $('#hideNoPrice').addEventListener('change', (e) => { filt.hideNoPrice = e.target.checked; renderResults(); });
+$('#onlyIL').addEventListener('change', (e) => { filt.onlyIL = e.target.checked; renderResults(); });
 
 // ---------- searchHist & favorites ----------
 function saveHistory(data) {

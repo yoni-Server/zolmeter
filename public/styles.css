@@ -220,3 +220,8 @@ button, input, select { font: inherit; color: inherit; }
   max-width: calc(100% - 32px); box-shadow: var(--shadow);
 }
 .price-in span { white-space: nowrap; }
+
+.ship { font-size: 13px; color: var(--ink-2); }
+.ship.ok { color: var(--ok); font-weight: 700; }
+.ship.bad { color: var(--danger); font-weight: 700; }
+.total { font-size: 13px; font-weight: 700; color: var(--ink); }
