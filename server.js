@@ -64,8 +64,14 @@ async function doSearch(rawQ, storeKeys) {
     .flatMap((r) => r.items || [])
     .map((it) => ({ ...it, priceILS: toILS(it.price, it.currency, rates.rates) }));
   // Shipping to Israel: check the product pages of the cheapest items (limit keeps the search fast).
-  const SHIP_CHECK = 8;
-  const toCheck = items.filter((i) => i.priceILS != null).sort((a, b) => a.priceILS - b.priceILS).slice(0, SHIP_CHECK);
+  // Per store: the 3 cheapest priced items, so every store gets checked.
+  const PER_STORE = 3;
+  const perStore = {};
+  for (const it of items.filter((i) => i.priceILS != null).sort((a, b) => a.priceILS - b.priceILS)) {
+    perStore[it.storeKey] = perStore[it.storeKey] || [];
+    if (perStore[it.storeKey].length < PER_STORE) perStore[it.storeKey].push(it);
+  }
+  const toCheck = Object.values(perStore).flat();
   await checkMany(toCheck, rates.rates, 4).catch(() => {});
   for (const it of items) {
     it.shipsIL = it.shipsIL ?? null;
