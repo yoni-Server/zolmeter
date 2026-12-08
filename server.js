@@ -183,6 +183,12 @@ function listen(port, triesLeft = 10) {
     console.log('  לעצירה: Ctrl+C\n');
     getRates().catch(() => {});
     openBrowser(local);
+    if (process.env.STARTUP_SELFTEST) {
+      const q = process.env.STARTUP_SELFTEST === '1' ? 'Sony WH-1000XM5' : process.env.STARTUP_SELFTEST;
+      doSearch(q, Object.keys(STORES))
+        .then((d) => console.log('[selftest] ' + JSON.stringify(summarize(d))))
+        .catch((e) => console.log('[selftest] failed: ' + e.message));
+    }
   });
 }
 
