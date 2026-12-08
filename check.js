@@ -3,7 +3,7 @@
 const { doSearch } = require('./server');
 const q = process.argv.slice(2).join(' ') || 'Sony WH-1000XM5';
 console.log(`\nבודק את "${q}" בכל 5 החנויות...\n`);
-doSearch(q, ['aliexpress', 'amazon', 'thomann', 'ebay', 'temu']).then((d) => {
+doSearch(q, ['aliexpress', 'amazon', 'thomann']).then((d) => {
   console.log(`חיפוש באנגלית: ${d.english} | $1 = ₪${d.rates.USD.toFixed(2)}${d.rates.live ? '' : ' (משוער)'}\n`);
   let ok = 0;
   for (const s of d.sources) {

@@ -5,8 +5,6 @@ const STORES = {
   aliexpress: { name: 'AliExpress', he: 'אליאקספרס', color: 'var(--s-aliexpress)', url: (q) => `https://www.aliexpress.com/wholesale?SearchText=${encodeURIComponent(q)}` },
   amazon:     { name: 'Amazon',     he: 'אמזון',     color: 'var(--s-amazon)',     url: (q) => `https://www.amazon.com/s?k=${encodeURIComponent(q)}` },
   thomann:    { name: 'Thomann',    he: 'טומן',      color: 'var(--s-thomann)',    url: (q) => `https://www.thomann.de/intl/search_dir.html?sw=${encodeURIComponent(q)}` },
-  ebay:       { name: 'eBay',       he: 'איביי',     color: 'var(--s-ebay)',       url: (q) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(q)}` },
-  temu:       { name: 'Temu',       he: 'טמו',       color: 'var(--s-temu)',       url: (q) => `https://www.temu.com/search_result.html?search_key=${encodeURIComponent(q)}` },
 };
 const REASON_HE = {
   blocked: 'נחסם',
@@ -190,10 +188,11 @@ function card(it, best) {
   const shipEl = $('.ship', node);
   const shipCls = it.shipsIL === true ? 'ok' : it.shipsIL === false ? 'bad' : '';
   let shipTxt = it.shippingText || 'משלוח לישראל: לא נבדק';
-  if (it.shippingILS != null && it.shippingILS > 0) shipTxt = `משלוח ≈ ${fmtILS(it.shippingILS)} · סה״כ ${fmtILS(it.totalILS)}`;
-  else if (it.shippingILS === 0) shipTxt = 'משלוח חינם לישראל' + (it.priceILS != null ? ` · סה״כ ${fmtILS(it.totalILS)}` : '');
-  if (it.shipsIL === true && it.shippingILS == null) shipTxt = '✓ נשלח לישראל · עלות משלוח לא ידועה';
-  if (it.shipsIL === false) shipTxt = '✕ לא נשלח לישראל';
+  if (it.shipsIL === true && it.shippingILS > 0) shipTxt = `משלוח לישראל ≈ ${fmtILS(it.shippingILS)} · סה״כ ${fmtILS(it.totalILS)}`;
+  else if (it.shipsIL === true && it.shippingILS === 0) shipTxt = 'משלוח חינם לישראל' + (it.priceILS != null ? ` · סה״כ ${fmtILS(it.totalILS)}` : '');
+  else if (it.shipsIL === true) shipTxt = '✓ נשלח לישראל · עלות משלוח לא ידועה';
+  else if (it.shipsIL === false) shipTxt = '✕ לא נשלח לישראל';
+  else shipTxt = 'לא ברור אם נשלח לישראל – בדקו בחנות';
   shipEl.textContent = shipTxt;
   shipEl.className = 'ship ' + shipCls;
   const a = $('.go-btn', node);

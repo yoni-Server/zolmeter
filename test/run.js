@@ -59,19 +59,6 @@ const F = {
   await t('no price in text', () => assert.strictEqual(U.firstPrice('Model 1000 XM5'), null));
 
   console.log('\nStore parsers');
-  await t('eBay classic s-item layout', () => {
-    const r = S.parseEbay(F.ebay);
-    assert.strictEqual(r.length, 2);
-    assert.strictEqual(r[0].url, 'https://www.ebay.com/itm/123456789012');
-    assert.strictEqual(r[0].title, 'Sony WH-1000XM5 Wireless Noise Canceling Headphones Black');
-    assert.deepStrictEqual([r[0].price, r[0].currency, r[1].price, r[1].currency], [248, 'USD', 812.4, 'ILS']);
-    assert.ok(r[0].image.includes('ebayimg'));
-  });
-  await t('eBay new s-card layout', () => {
-    const r = S.parseEbay(F.ebayCard);
-    assert.strictEqual(r.length, 1);
-    assert.deepStrictEqual([r[0].title, r[0].price, r[0].url], ['Sony WH-1000XM5 Black Open Box', 199.99, 'https://www.ebay.com/itm/334455667788']);
-  });
   await t('Amazon search results', () => {
     const r = S.parseAmazon(F.amazon);
     assert.strictEqual(r.length, 2);
@@ -94,6 +81,30 @@ const F = {
     assert.deepStrictEqual([r[0].title, r[0].url, r[0].price, r[0].currency], ['Shure SM58-LCE', 'https://www.thomann.de/intl/shure_sm58_lce.htm', 99, 'EUR']);
     assert.deepStrictEqual([r[1].title, r[1].price], ['Shure SM58 Wireless', 249.5]);
   });
+  console.log('\nStrict Israel shipping rules');
+  const SHP = require('../lib/shipping');
+  const R = { USD: 1, EUR: 0.9, ILS: 3.3 };
+  await t('generic "free shipping" does NOT mean ships to Israel', () => {
+    const r = SHP.interpret('Free shipping on orders over $25. Ships from USA.', R);
+    assert.strictEqual(r.shipsIL, null);
+    assert.strictEqual(r.shippingILS, null);
+  });
+  await t('explicit "does not ship to Israel" -> false', () => {
+    assert.strictEqual(SHP.interpret('Sorry, this item does not ship to Israel.', R).shipsIL, false);
+  });
+  await t('explicit "ships to Israel" + fee -> true with fee in shekels', () => {
+    const r = SHP.interpret('Shipping to Israel: US $12.50 standard', R);
+    assert.strictEqual(r.shipsIL, true);
+    assert.strictEqual(r.shippingILS, 41.25);
+  });
+  await t('ships to Israel, free shipping -> 0', () => {
+    const r = SHP.interpret('Ships to Israel. Free shipping', R);
+    assert.deepStrictEqual([r.shipsIL, r.shippingILS], [true, 0]);
+  });
+  await t('"ships worldwide" alone is not confirmed for Israel', () => {
+    assert.strictEqual(SHP.interpret('We ship worldwide.', R).shipsIL, null);
+  });
+
   console.log('\nShipping rules');
   const SH = require('../lib/shipping');
   await t('"does not ship to Israel" -> not shipped', () => assert.ok(SH.NOT_SHIP.test('Sorry, this seller does not ship to Israel.')));
@@ -114,11 +125,6 @@ const F = {
     assert.deepStrictEqual([r[0].price, r[0].currency, r[1].price], [9.87, 'USD', 231.5]);
     assert.strictEqual(r[1].url, 'https://www.aliexpress.com/item/1005007987654321.html');
     assert.ok(r[0].image.startsWith('https://ae01.alicdn.com'));
-  });
-  await t('Temu embedded JSON', () => {
-    const r = S.parseTemu(F.temu);
-    assert.strictEqual(r.length, 1);
-    assert.deepStrictEqual([r[0].price, r[0].currency], [7.49, 'USD']);
   });
   await t('DuckDuckGo HTML results', () => {
     const r = S.parseDuckDuckGo(F.ddg);
@@ -147,25 +153,21 @@ const F = {
     if (u.includes('bing.com') && /amazon/.test(decodeURIComponent(u))) return html(F.bing);
     if (u.includes('bing.com') && /aliexpress/.test(decodeURIComponent(u)))
       return html(`<li class="b_algo"><h2><a href="https://www.aliexpress.com/item/1005001111111111.html">Sony WH-1000XM5 Headphones - AliExpress</a></h2><p>US $219.00 · 4.8 stars</p></li>`);
-    if (u.includes('duckduckgo') && /temu/.test(decodeURIComponent(body))) return html(F.ddg);
     if (u.includes('bing.com') || u.includes('duckduckgo')) return html('<html></html>');
-    if (u.includes('ebay.com/sch')) return html(F.ebay);
     if (u.includes('amazon.com/s')) return html('<html>Robot Check validateCaptcha</html>', 503);
     if (u.includes('thomann.de')) return html(F.thomann);
     if (u.includes('aliexpress.com')) return html('<html>x5secdata punish</html>');
-    if (u.includes('temu.com')) return html(F.temu);
     if (u.includes('bing.com') && /amazon/.test(decodeURIComponent(u))) return html(F.bing);
     if (u.includes('bing.com') && /aliexpress/.test(decodeURIComponent(u)))
       return html(`<li class="b_algo"><h2><a href="https://www.aliexpress.com/item/1005001111111111.html">Sony WH-1000XM5 Headphones - AliExpress</a></h2><p>US $219.00 · 4.8 stars</p></li>`);
-    if (u.includes('duckduckgo') && /temu/.test(decodeURIComponent(body))) return html(F.ddg);
     return html('<html></html>');
   };
   try {
     delete require.cache[require.resolve('../server')];
     const { doSearch } = require('../server');
-    const d = await doSearch('אוזניות Sony WH-1000XM5', ['aliexpress', 'amazon', 'thomann', 'ebay', 'temu']);
+    const d = await doSearch('אוזניות Sony WH-1000XM5', ['aliexpress', 'amazon', 'thomann']);
     await t('Hebrew query translated to English', () => assert.strictEqual(d.english, 'Sony WH-1000XM5 headphones'));
-    await t('all 5 stores returned priced results', () => {
+    await t('all 3 stores returned priced results', () => {
       for (const s of d.sources) assert.ok(d.items.some((i) => i.storeKey === s.storeKey && i.priceILS != null), `${s.store}: ${s.error}`);
     });
     await t('blocked stores were filled by search engines', () => {
@@ -174,8 +176,6 @@ const F = {
       assert.deepStrictEqual([amz.methods, ali.methods], [['search-engine'], ['search-engine']]);
     });
     await t('ILS conversion (USD×3.5, EUR via cross-rate)', () => {
-      const e = d.items.find((i) => i.url === 'https://www.ebay.com/itm/123456789012');
-      assert.strictEqual(e.priceILS, 868);
       const th = d.items.find((i) => i.url.endsWith('sony_wh_1000xm5_black.htm'));
       assert.strictEqual(th.priceILS, Math.round((329 / 0.9) * 3.5 * 100) / 100);
     });
