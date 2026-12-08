@@ -101,6 +101,19 @@ const F = {
     const r = SHP.interpret('Ships to Israel. Free shipping', R);
     assert.deepStrictEqual([r.shipsIL, r.shippingILS], [true, 0]);
   });
+  await t('Amazon "No Import Charges & $15.68 Shipping to Israel"', () => {
+    const r = SHP.interpret('No Import Charges & $15.68 Shipping to Israel Details', R);
+    assert.deepStrictEqual([r.shipsIL, r.shippingILS], [true, 51.74]);
+  });
+  await t('Amazon "FREE delivery ... to Israel on eligible orders over $49"', () => {
+    const r = SHP.interpret('FREE delivery Monday, December 21 to Israel on eligible orders over $49', R);
+    assert.strictEqual(r.shipsIL, true);
+    assert.strictEqual(r.shippingILS, null);
+  });
+  await t('AliExpress: free shipping + delivery date + ₪ prices -> ships to Israel, free', () => {
+    const r = SHP.interpret('Free shipping Delivery: Dec 17 - 22 ₪2.30 ₪22.63', R);
+    assert.deepStrictEqual([r.shipsIL, r.shippingILS], [true, 0]);
+  });
   await t('"ships worldwide" alone is not confirmed for Israel', () => {
     assert.strictEqual(SHP.interpret('We ship worldwide.', R).shipsIL, null);
   });
