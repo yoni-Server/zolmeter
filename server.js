@@ -98,6 +98,7 @@ function summarize(data) {
         results: s.count,
         withPrice: priced.length,
         via: s.methods,
+        reason: s.reason,
         cheapest: best ? { title: best.title, price: `${best.price} ${best.currency}`, ils: best.priceILS, url: best.url } : null,
         error: s.error,
         ms: s.ms,
@@ -130,7 +131,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/health') return send(res, 200, { ok: true, stores: Object.keys(STORES) });
     if (url.pathname === '/api/selftest') {
-      const q = url.searchParams.get('q') || 'Sony WH-1000XM5';
+      const q = url.searchParams.get('q') || 'Shure SM58';
       cache.clear();
       return send(res, 200, summarize(await doSearch(q, Object.keys(STORES))));
     }
